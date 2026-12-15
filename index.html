@@ -161,6 +161,39 @@
     out.extraButtons = Array.isArray(c.extraButtons) ? c.extraButtons : [];
     return out;
   }
+  /* ---------- multi-car: pick the car and merge it over the shared defaults ---------- */
+  function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+  // Objects are merged key by key; arrays and plain values from `over` replace `base`.
+  function merge(base, over) {
+    var out = Object.assign({}, base);
+    Object.keys(over || {}).forEach(function (k) {
+      out[k] = isObj(out[k]) && isObj(over[k]) ? merge(out[k], over[k]) : over[k];
+    });
+    return out;
+  }
+  // Case-insensitive lookup of an own key (car ids, vehicle types).
+  function keyOf(obj, name) {
+    var want = String(name || "").toLowerCase();
+    return (isObj(obj) ? Object.keys(obj) : []).filter(function (k) { return k.toLowerCase() === want; })[0];
+  }
+  // Returns { cfg } to render, or { error } with a message for the visitor.
+  function pick(root, wanted) {
+    root = root || {};
+    if (!isObj(root.cars)) return { cfg: root };          // old single-car config.js still works
+    var ids = Object.keys(root.cars);
+    var want = wanted || root.defaultCar || (ids.length === 1 ? ids[0] : "");
+    if (!want) return { error: "This link does not say which vehicle it belongs to. Please scan the NFC tag again." };
+    var key = keyOf(root.cars, want);
+    if (!key || !isObj(root.cars[key])) return { error: "Sorry, this vehicle was not found. Please check the link or scan the NFC tag again." };
+    var car = root.cars[key];
+    // Layers, lowest to highest: shared defaults < vehicle type (car / bike …) < the vehicle itself.
+    var tkey = keyOf(root.types, (car.vehicle && car.vehicle.type) || "car");
+    var layer = tkey && isObj(root.types[tkey]) ? root.types[tkey] : {};
+    var cfg = merge(merge(root.defaults, layer), car);
+    // A car's own owner replaces the shared owner outright (never mix two people's numbers).
+    if (isObj(car.owner) && Object.keys(car.owner).length) cfg.owner = car.owner;
+    return { cfg: cfg };
+  }
   function btnContent(icon, label) {
     return [h("span", { "class": "ico", "aria-hidden": "true", text: icon || "" }), h("span", { text: label || "" })];
   }
@@ -266,17 +299,24 @@
   }
 
   /* ---------- boot ---------- */
-  if (!window.CAR_CONFIG) {
-    document.getElementById("app").replaceChildren(
-      h("p", { "class": "error-box", text: "config.js was not found. Place it next to index.html." }));
-  } else {
-    render(window.CAR_CONFIG);
+  function showError(msg) {
+    document.getElementById("app").replaceChildren(h("p", { "class": "error-box", text: msg }));
+  }
+  function show(root, wantedCar) {
+    var r = pick(root, wantedCar);
+    if (r.error) showError(r.error); else render(r.cfg);
   }
 
-  // Live preview support: admin.html (parent frame) can push a config to render.
+  if (!window.CAR_CONFIG) {
+    showError("config.js was not found. Place it next to index.html.");
+  } else {
+    show(window.CAR_CONFIG, new URLSearchParams(location.search).get("car"));
+  }
+
+  // Live preview support: admin.html (parent frame) can push a config (and car id) to render.
   window.addEventListener("message", function (e) {
     if (window.parent === window || e.source !== window.parent) return;
-    if (e.data && e.data.type === "car-nfc-preview" && e.data.config) render(e.data.config);
+    if (e.data && e.data.type === "car-nfc-preview" && e.data.config) show(e.data.config, e.data.car);
   });
 })();
 </script>
