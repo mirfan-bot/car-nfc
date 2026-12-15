@@ -10,9 +10,9 @@
  *      and the owner's contact details).
  *    - "cars" holds one entry per car. Whatever a car sets overrides the default;
  *      anything it leaves out is taken from "defaults".
- *    - Each car is opened with its own link:   https://your-site/?car=swift
+ *    - Each car is opened with its own link:   https://your-site/?car=dio
  *      Write that link to that car's NFC tag (the id after "car=" is the key
- *      used in "cars" below, e.g. swift, city).
+ *      used in "cars" below, e.g. dio).
  *    - "defaultCar" is shown when the link has no ?car=... part, so an NFC tag
  *      you already wrote with the plain URL keeps working. Remove it if you
  *      want every link to name its car.
@@ -119,17 +119,17 @@ window.CAR_CONFIG = {
   },
 
   // ===================================================================
-  //  YOUR VEHICLES – one entry per car or bike.  The key (swift, city, ...) is what
-  //  goes in the link:  ?car=swift
+  //  YOUR VEHICLES – one entry per car or bike.  The key (dio, ...) is what
+  //  goes in the link:  ?car=dio
   //  Use only lowercase letters, numbers, - and _ in the key.
   // ===================================================================
   cars: {
 
-    swift: {
+    dio: {
       vehicle: {
-        type: "car",                 // "car" or "bike" – picks the icon and messages from "types"
-        name: "Maruti Swift",
-        plate: "KA 00 AA 0000",
+        type: "bike",                // "car" or "bike" – picks the icon and messages from "types"
+        name: "DIO",
+        plate: "KA 05 KA 2450",
         plateBadge: "IND"            // small blue strip on the plate; "" to hide it
       },
       // Extra rows shown under the plate, e.g. colour or parking spot. Leave [] for none.
@@ -137,39 +137,14 @@ window.CAR_CONFIG = {
         // { label: "Colour", value: "White" },
         // { label: "Parking", value: "Block B, Slot 14" }
       ]
-      // No "owner" here, so this car uses the shared owner from "defaults".
-    },
-
-    // EXAMPLE second car – replace the details or delete this block.
-    city: {
-      vehicle: {
-        type: "car",
-        icon: "🚙",                  // optional: overrides the car icon for this one vehicle
-        name: "Honda City",
-        plate: "KA 00 BB 1111",
-        plateBadge: "IND"
-      },
-      info: [],
-      // A different owner for this car (replaces the shared owner completely):
-      owner: {
-        name: "",
-        phone: "+910000000001",
-        whatsapp: "+910000000001"
-      },
-      theme: { plateStyle: "yellow" } // overrides just this one theme value for this car
-    },
-
-    // EXAMPLE bike – shows the bike icon and sends the bike message automatically.
-    dio: {
-      vehicle: {
-        type: "bike",
-        name: "DIO",
-        plate: "KA 05 KA 2450",
-        plateBadge: "IND"
-      },
-      info: []
       // No "owner" here, so this bike uses the shared owner from "defaults".
+      // To give a vehicle its own owner or look, add e.g.
+      //   owner: { name: "", phone: "+91...", whatsapp: "+91..." },
+      //   theme: { plateStyle: "yellow" },        // or vehicle: { icon: "🚙", ... }
     }
+
+    // To add another car or bike, add a comma after the "dio" block and a new entry here
+    // (or use admin.html -> "+ New vehicle"), then open it with ?car=<key>.
 
   }
 };
