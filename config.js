@@ -17,7 +17,7 @@ window.CAR_CONFIG = {
 
   // ---- Vehicle card -------------------------------------------------
   vehicle: {
-    icon: "🚗",                    // any emoji
+    icon: "🏍️",                    // any emoji
     name: "DIO",
     plate: "KA 05 KA 2450",
     plateBadge: "IND"              // small blue strip on the plate; "" to hide it
