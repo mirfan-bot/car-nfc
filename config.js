@@ -18,8 +18,8 @@ window.CAR_CONFIG = {
   // ---- Vehicle card -------------------------------------------------
   vehicle: {
     icon: "🚗",                    // any emoji
-    name: "Maruti Swift",
-    plate: "KA 00 AA 0000",
+    name: "DIO",
+    plate: "KA 05 KA 2450",
     plateBadge: "IND"              // small blue strip on the plate; "" to hide it
   },
 
@@ -32,8 +32,8 @@ window.CAR_CONFIG = {
   // ---- Owner contact ------------------------------------------------
   owner: {
     name: "",                      // optional; leave "" to keep the name private
-    phone: "+910000000000",        // number used by the Call button (with country code)
-    whatsapp: "+910000000000"      // number used by WhatsApp + location sharing
+    phone: "+91 6366423864",        // number used by the Call button (with country code)
+    whatsapp: "+91 7337802432"      // number used by WhatsApp + location sharing
   },
 
   // ---- Text on the page --------------------------------------------
