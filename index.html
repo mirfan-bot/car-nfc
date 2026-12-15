@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f172a">
+<title>Contact Vehicle Owner</title>
+<style>
+  :root {
+    --accent: #2563eb;
+    --on-accent: #ffffff;
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f1f5f9;
+    --line: rgba(128, 128, 128, .28);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    line-height: 1.5;
+    display: flex;
+    justify-content: center;
+    padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
+  }
+  main { width: 100%; max-width: 440px; }
+  .muted { opacity: .72; }
+
+  .page-title {
+    text-align: center; font-size: .85rem; letter-spacing: .08em;
+    text-transform: uppercase; margin: 4px 0 16px;
+  }
+
+  /* Vehicle card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px 18px;
+    text-align: center;
+  }
+  .car-icon { font-size: 3rem; line-height: 1; }
+  .car-name { font-size: 1.35rem; font-weight: 700; margin: 8px 0 14px; }
+  .owner-name { margin: -8px 0 14px; font-size: .95rem; }
+
+  .plate {
+    display: inline-flex; align-items: stretch;
+    border: 3px solid #111; border-radius: 8px; overflow: hidden;
+    font-family: "Arial Black", Impact, system-ui, sans-serif;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  }
+  .plate .badge {
+    background: #003399; color: #fff; font-size: .6rem; font-weight: 700;
+    display: flex; align-items: center; padding: 0 7px; letter-spacing: .05em;
+  }
+  .plate .num {
+    padding: 8px 16px; font-size: 1.5rem; letter-spacing: .12em; white-space: nowrap;
+    color: #111;
+  }
+  .plate-white .num  { background: #fff; }
+  .plate-yellow .num { background: #ffd400; }
+
+  .info {
+    margin: 16px 0 0; padding: 0; list-style: none;
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+  }
+  .info li {
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 3px 12px; font-size: .85rem;
+  }
+  .info b { font-weight: 600; opacity: .7; margin-right: 4px; }
+
+  /* Heading + actions */
+  h1 { font-size: 1.35rem; margin: 26px 0 6px; text-align: center; }
+  .intro { text-align: center; margin: 0 0 18px; }
+
+  .actions { display: grid; gap: 12px; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; min-height: 56px; padding: 12px 16px;
+    border: 2px solid transparent; border-radius: 14px;
+    font: inherit; font-size: 1.05rem; font-weight: 600;
+    text-decoration: none; cursor: pointer; text-align: center;
+    transition: transform .06s ease, filter .15s ease;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(.98); }
+  .btn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  .btn[disabled] { opacity: .6; cursor: progress; }
+  .btn .ico { font-size: 1.3rem; }
+  .btn-call  { background: var(--accent); color: var(--on-accent); }
+  .btn-wa    { background: #1fa855; color: #fff; }
+  .btn-loc, .btn-extra { background: transparent; color: var(--text); border-color: var(--accent); }
+
+  .status { min-height: 1.4em; margin: 14px 0 0; text-align: center; font-size: .92rem; }
+  .status.error { color: #fca5a5; }
+
+  .note { font-size: .85rem; margin: 18px 0 0; text-align: center; }
+  .footer { font-size: .85rem; margin: 22px 0 0; text-align: center; }
+  .error-box { padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+</style>
+</head>
+<body>
+<main id="app">
+  <noscript><p class="error-box">Please enable JavaScript to use this page.</p></noscript>
+</main>
+
+<!-- All content comes from config.js -->
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- helpers ---------- */
+  function h(tag, props) {
+    var e = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      var v = props[k];
+      if (v == null || v === false) return;
+      if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+    });
+    for (var i = 2; i < arguments.length; i++) { if (arguments[i]) e.append(arguments[i]); }
+    return e;
+  }
+  function fill(tpl, vars) {
+    return String(tpl || "").replace(/\{(\w+)\}/g, function (m, k) {
+      return Object.prototype.hasOwnProperty.call(vars, k) ? vars[k] : m;
+    });
+  }
+  function digits(s) { return String(s || "").replace(/\D/g, ""); }
+  function dialable(s) { return String(s || "").replace(/[^\d+]/g, ""); }
+  function readableOn(hex) {
+    var m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+    if (!m) return "#ffffff";
+    var n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? "#0b1220" : "#ffffff";
+  }
+  function safeUrl(u) {
+    try {
+      var x = new URL(u, location.href);
+      return ["http:", "https:", "tel:", "mailto:", "sms:"].indexOf(x.protocol) > -1 ? x.href : null;
+    } catch (e) { return null; }
+  }
+  function normalise(c) {
+    c = c || {};
+    var b = c.buttons || {};
+    var out = Object.assign({}, c);
+    out.theme = Object.assign({}, c.theme);
+    out.vehicle = Object.assign({}, c.vehicle);
+    out.owner = Object.assign({}, c.owner);
+    out.buttons = {
+      call: Object.assign({ enabled: true }, b.call),
+      whatsapp: Object.assign({ enabled: true }, b.whatsapp),
+      location: Object.assign({ enabled: true }, b.location)
+    };
+    out.info = Array.isArray(c.info) ? c.info : [];
+    out.extraButtons = Array.isArray(c.extraButtons) ? c.extraButtons : [];
+    return out;
+  }
+  function btnContent(icon, label) {
+    return [h("span", { "class": "ico", "aria-hidden": "true", text: icon || "" }), h("span", { text: label || "" })];
+  }
+  function appendAll(parent, kids) { kids.forEach(function (k) { parent.append(k); }); return parent; }
+
+  /* ---------- render ---------- */
+  function render(raw) {
+    var cfg = normalise(raw);
+    var t = cfg.theme, v = cfg.vehicle, o = cfg.owner;
+    var app = document.getElementById("app");
+    app.replaceChildren();
+
+    // theme
+    var root = document.documentElement.style;
+    if (t.accent)     { root.setProperty("--accent", t.accent); root.setProperty("--on-accent", readableOn(t.accent)); }
+    if (t.background) { root.setProperty("--bg", t.background); }
+    if (t.card)       { root.setProperty("--card", t.card); }
+    if (t.text)       { root.setProperty("--text", t.text); }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && t.background) meta.setAttribute("content", t.background);
+    if (cfg.pageTitle) document.title = cfg.pageTitle;
+
+    var vars = { vehicle: v.name || "vehicle", plate: v.plate || "", owner: o.name || "" };
+    var waNumber = digits(o.whatsapp || o.phone);
+    function waUrl(text) { return "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(text); }
+
+    // page title strip
+    app.append(h("div", { "class": "page-title muted", text: cfg.pageTitle || "" }));
+
+    // vehicle card
+    var card = h("section", { "class": "card", "aria-label": "Vehicle" });
+    if (v.icon) card.append(h("div", { "class": "car-icon", "aria-hidden": "true", text: v.icon }));
+    if (v.name) card.append(h("div", { "class": "car-name", text: v.name }));
+    if (o.name) card.append(h("div", { "class": "owner-name muted", text: "Owner: " + o.name }));
+    if (v.plate) {
+      card.append(h("div", { "class": "plate plate-" + (t.plateStyle === "yellow" ? "yellow" : "white"), "aria-label": "Registration number " + v.plate },
+        v.plateBadge ? h("span", { "class": "badge", text: v.plateBadge }) : null,
+        h("span", { "class": "num", text: v.plate })));
+    }
+    var rows = cfg.info.filter(function (r) { return r && r.value; });
+    if (rows.length) {
+      var ul = h("ul", { "class": "info" });
+      rows.forEach(function (r) {
+        ul.append(h("li", {}, r.label ? h("b", { text: r.label + ":" }) : null, document.createTextNode(r.value)));
+      });
+      card.append(ul);
+    }
+    app.append(card);
+
+    // heading + intro
+    if (cfg.heading) app.append(h("h1", { text: cfg.heading }));
+    if (cfg.intro)   app.append(h("p", { "class": "intro muted", text: cfg.intro }));
+
+    // actions
+    var actions = h("div", { "class": "actions" });
+    var status = h("p", { "class": "status", role: "status", "aria-live": "polite" });
+    function say(msg, isError) { status.textContent = msg || ""; status.className = "status" + (isError ? " error" : ""); }
+
+    if (cfg.buttons.call.enabled && o.phone) {
+      actions.append(appendAll(h("a", { "class": "btn btn-call", href: "tel:" + dialable(o.phone) }),
+        btnContent(cfg.buttons.call.icon, cfg.buttons.call.label)));
+    }
+    if (cfg.buttons.whatsapp.enabled && waNumber) {
+      actions.append(appendAll(h("a", { "class": "btn btn-wa", href: waUrl(fill(cfg.whatsappMessage, vars)), target: "_blank", rel: "noopener" }),
+        btnContent(cfg.buttons.whatsapp.icon, cfg.buttons.whatsapp.label)));
+    }
+    if (cfg.buttons.location.enabled && waNumber) {
+      var locBtn = appendAll(h("button", { "class": "btn btn-loc", type: "button" }),
+        btnContent(cfg.buttons.location.icon, cfg.buttons.location.label));
+      locBtn.addEventListener("click", function () {
+        if (!navigator.geolocation) { say("Location is not supported on this browser. Please use Call or WhatsApp.", true); return; }
+        locBtn.disabled = true;
+        say("Getting your location… please allow the permission prompt.");
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          var link = "https://www.google.com/maps?q=" + pos.coords.latitude + "," + pos.coords.longitude;
+          var tpl = cfg.locationMessage || "{location}";
+          var msg = fill(tpl, Object.assign({}, vars, { location: link }));
+          if (tpl.indexOf("{location}") === -1) msg += " " + link;
+          locBtn.disabled = false;
+          say("Opening WhatsApp…");
+          window.location.href = waUrl(msg);
+        }, function (err) {
+          locBtn.disabled = false;
+          say(err && err.code === 1
+            ? "Location permission was denied. You can still use Call or WhatsApp above."
+            : "Could not get the location. Please try again, or use Call or WhatsApp.", true);
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      });
+      actions.append(locBtn);
+    }
+    cfg.extraButtons.forEach(function (b) {
+      var url = b && safeUrl(b.url);
+      if (!url || !b.label) return;
+      var isWeb = /^https?:/.test(url);
+      actions.append(appendAll(h("a", { "class": "btn btn-extra", href: url, target: isWeb ? "_blank" : null, rel: isWeb ? "noopener" : null }),
+        btnContent(b.icon, b.label)));
+    });
+    app.append(actions, status);
+
+    // notes
+    if (cfg.privacyNote) app.append(h("p", { "class": "note muted", text: cfg.privacyNote }));
+    if (cfg.footerNote)  app.append(h("p", { "class": "footer muted", text: cfg.footerNote }));
+  }
+
+  /* ---------- boot ---------- */
+  if (!window.CAR_CONFIG) {
+    document.getElementById("app").replaceChildren(
+      h("p", { "class": "error-box", text: "config.js was not found. Place it next to index.html." }));
+  } else {
+    render(window.CAR_CONFIG);
+  }
+
+  // Live preview support: admin.html (parent frame) can push a config to render.
+  window.addEventListener("message", function (e) {
+    if (window.parent === window || e.source !== window.parent) return;
+    if (e.data && e.data.type === "car-nfc-preview" && e.data.config) render(e.data.config);
+  });
+})();
+</script>
+</body>
+</html>
